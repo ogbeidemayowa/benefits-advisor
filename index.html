@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Benefits Advisor</title>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
   <style>
     :root {
       --primary:       #0a3d62;
@@ -265,6 +266,73 @@
       border-bottom-right-radius: 4px;
     }
 
+    /* MARKDOWN STYLES inside AI bubble */
+    .bubble.ai h1, .bubble.ai h2, .bubble.ai h3 {
+      font-family: var(--font-display);
+      color: var(--primary);
+      margin: 12px 0 6px;
+      line-height: 1.3;
+    }
+
+    .bubble.ai h1 { font-size: 1.1rem; }
+    .bubble.ai h2 { font-size: 1rem; }
+    .bubble.ai h3 { font-size: 0.95rem; }
+
+    .bubble.ai p { margin: 6px 0; }
+
+    .bubble.ai ul, .bubble.ai ol {
+      padding-left: 20px;
+      margin: 6px 0;
+    }
+
+    .bubble.ai li { margin: 4px 0; }
+
+    .bubble.ai strong { 
+      font-weight: 600; 
+      color: var(--primary);
+    }
+
+    .bubble.ai em { font-style: italic; }
+
+    .bubble.ai hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 10px 0;
+    }
+
+    .bubble.ai code {
+      background: rgba(10,61,98,0.08);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.82rem;
+      font-family: monospace;
+    }
+
+    .bubble.ai table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0;
+      font-size: 0.82rem;
+    }
+
+    .bubble.ai th {
+      background: var(--primary);
+      color: white;
+      padding: 6px 10px;
+      text-align: left;
+    }
+
+    .bubble.ai td {
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .bubble.ai tr:nth-child(even) td { background: rgba(10,61,98,0.04); }
+
+    /* first child margin fix */
+    .bubble.ai > *:first-child { margin-top: 0; }
+    .bubble.ai > *:last-child { margin-bottom: 0; }
+
     .welcome {
       display: flex;
       flex-direction: column;
@@ -415,7 +483,6 @@
       text-align: center;
     }
 
-    /* RESPONSIVE */
     @media (max-width: 480px) {
       body { padding: 0; align-items: stretch; }
       .widget { border-radius: 0; height: 100vh; max-height: none; }
@@ -494,22 +561,27 @@
 </div>
 
 <script>
-  /* ═══════════════════════════════════════════════════════════
-     ██  CONFIGURATION — ONLY THIS LINE NEEDS UPDATING       ██
-     ██  CLIENT NAME IS NOW DYNAMIC — NO LONGER HARDCODED    ██
-     ═══════════════════════════════════════════════════════════ */
+  /* ═══════════════════════════════════════════════════════
+     ██  CONFIGURATION — ONLY UPDATE THIS WEBHOOK URL     ██
+     ═══════════════════════════════════════════════════════ */
 
   const WEBHOOK_URL = "https://default4c9bf63d82df4672b09053f103618d.d9.environment.api.powerplatform.com:443/powerautomate/automations/direct/workflows/fbf6ebc05d8041b691f785527590e487/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=IF2xa5Y2h0LQu5SBlPkclVZrnnY_cAIbnkave_YQ7eY";
 
-  /* ═══════════════════════════════════════════════════════════
-     ██  DO NOT EDIT BELOW THIS LINE                         ██
-     ═══════════════════════════════════════════════════════════ */
+  /* ═══════════════════════════════════════════════════════
+     ██  DO NOT EDIT BELOW THIS LINE                      ██
+     ═══════════════════════════════════════════════════════ */
 
   let conversationHistory = [];
   let isLoading           = false;
   let validatedCode       = "";
-  let clientName          = "";   // set dynamically from flow after validation
+  let clientName          = "";
   let userIP              = "unknown";
+
+  // Configure marked for safe rendering
+  marked.setOptions({
+    breaks: true,
+    gfm: true
+  });
 
   // Grab user IP for logging
   fetch("https://api.ipify.org?format=json")
@@ -517,7 +589,7 @@
     .then(d => { userIP = d.ip; })
     .catch(() => {});
 
-  // ─── ACCESS CODE VALIDATION ────────────────────────────────
+  // ─── ACCESS CODE VALIDATION ───────────────────────────
   async function validateCode() {
     const input  = document.getElementById("access-code-input");
     const errEl  = document.getElementById("access-error");
@@ -545,19 +617,13 @@
       const data = await response.json();
 
       if (response.ok && data.clientName) {
-        // Store validated values
         validatedCode = code;
         clientName    = data.clientName;
-
-        // Update client label in chat bar
         document.getElementById("client-label").textContent = clientName;
-
-        // Switch screens
         document.getElementById("access-screen").style.display = "none";
         const chatScreen = document.getElementById("chat-screen");
         chatScreen.style.display = "flex";
         document.getElementById("user-input").focus();
-
       } else {
         errEl.style.display = "block";
         input.value = "";
@@ -573,19 +639,19 @@
     }
   }
 
-  // ─── AUTO RESIZE TEXTAREA ──────────────────────────────────
+  // ─── AUTO RESIZE TEXTAREA ─────────────────────────────
   function autoResize(el) {
     el.style.height = "auto";
     el.style.height = Math.min(el.scrollHeight, 100) + "px";
   }
 
-  // ─── SUGGESTION CHIPS ──────────────────────────────────────
+  // ─── SUGGESTION CHIPS ─────────────────────────────────
   function useChip(el) {
     document.getElementById("user-input").value = el.textContent;
     sendMessage();
   }
 
-  // ─── RENDER MESSAGE BUBBLE ─────────────────────────────────
+  // ─── RENDER MESSAGE BUBBLE ────────────────────────────
   function renderMessage(role, content) {
     const welcome = document.getElementById("welcome-state");
     if (welcome) welcome.remove();
@@ -593,15 +659,20 @@
     const chatWindow = document.getElementById("chat-window");
     const row        = document.createElement("div");
     row.className    = `msg-row ${role}`;
-    row.innerHTML    = `
+
+    const bubbleContent = role === "assistant"
+      ? marked.parse(content)           // render markdown for AI
+      : escapeHTML(content);            // plain text for user
+
+    row.innerHTML = `
       <div class="avatar ${role === "user" ? "user" : "ai"}">${role === "user" ? "You" : "AI"}</div>
-      <div class="bubble ${role === "user" ? "user" : "ai"}">${escapeHTML(content)}</div>
+      <div class="bubble ${role === "user" ? "user" : "ai"}">${bubbleContent}</div>
     `;
     chatWindow.appendChild(row);
     chatWindow.scrollTop = chatWindow.scrollHeight;
   }
 
-  // ─── TYPING INDICATOR ──────────────────────────────────────
+  // ─── TYPING INDICATOR ─────────────────────────────────
   function showTyping() {
     const chatWindow = document.getElementById("chat-window");
     const t          = document.createElement("div");
@@ -621,7 +692,7 @@
     if (t) t.remove();
   }
 
-  // ─── ERROR BUBBLE ──────────────────────────────────────────
+  // ─── ERROR BUBBLE ──────────────────────────────────────
   function renderError() {
     const chatWindow = document.getElementById("chat-window");
     const err        = document.createElement("div");
@@ -631,7 +702,7 @@
     chatWindow.scrollTop = chatWindow.scrollHeight;
   }
 
-  // ─── ESCAPE HTML ───────────────────────────────────────────
+  // ─── ESCAPE HTML (user messages only) ─────────────────
   function escapeHTML(str) {
     return str
       .replace(/&/g,  "&amp;")
@@ -640,7 +711,7 @@
       .replace(/\n/g, "<br/>");
   }
 
-  // ─── SEND MESSAGE ──────────────────────────────────────────
+  // ─── SEND MESSAGE ──────────────────────────────────────
   async function sendMessage() {
     if (isLoading) return;
     const input    = document.getElementById("user-input");
@@ -661,7 +732,7 @@
         method:  "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          clientName:          clientName,   // dynamic — set from validation
+          clientName:          clientName,
           accessCode:          validatedCode,
           conversationHistory: conversationHistory,
           ipAddress:           userIP,
@@ -689,7 +760,7 @@
     }
   }
 
-  // ─── KEYBOARD SHORTCUTS ────────────────────────────────────
+  // ─── KEYBOARD SHORTCUTS ───────────────────────────────
   document.getElementById("user-input").addEventListener("keydown", e => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
   });
